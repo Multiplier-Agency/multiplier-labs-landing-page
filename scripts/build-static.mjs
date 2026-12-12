@@ -11,6 +11,19 @@ const PUBLIC_FILES = [
 
 const PUBLIC_DIRECTORIES = ["assets", "fonts", "images"];
 
+const CALENDAR_PREVIEW_URL = "https://multiplier-culture-calendar.team-multipl-2472.chatgpt.site/";
+
+function renderCalendarLinks(html, preview) {
+  const menu = `<li><a class="nav-tool-link" href="${CALENDAR_PREVIEW_URL}" target="_blank" rel="noopener" onclick="closeNav()"><span>The Culture Calendar</span><span class="nav-tool-status">Preview</span></a></li>`;
+  const status = '<div class="soon-flag">Preview</div>';
+  const action = `<a href="${CALENDAR_PREVIEW_URL}" class="tool-cta waitlist" target="_blank" rel="noopener">Open preview →</a>`;
+
+  return html
+    .replace(/<!-- calendar-menu -->(.*?)<!-- \/calendar-menu -->/, (_, original) => preview ? menu : original)
+    .replace(/<!-- calendar-status -->(.*?)<!-- \/calendar-status -->/, (_, original) => preview ? status : original)
+    .replace(/<!-- calendar-action -->(.*?)<!-- \/calendar-action -->/, (_, original) => preview ? action : original);
+}
+
 async function copyDirectoryIfPresent(source, destination) {
   try {
     if (!(await stat(source)).isDirectory()) return;
@@ -40,11 +53,12 @@ export async function buildStaticSite({
     await cp(join(projectRoot, source), join(resolvedOutput, destination));
   }
 
-  if (preview) {
-    const htmlPath = join(resolvedOutput, "index.html");
-    const html = await readFile(htmlPath, "utf8");
-    await writeFile(htmlPath, html.replace('class="tool-badge badge-new"', 'class="tool-badge badge-new" data-preview-new="true"'));
-  }
+  const htmlPath = join(resolvedOutput, "index.html");
+  const html = await readFile(htmlPath, "utf8");
+  const calendarHtml = renderCalendarLinks(html, preview);
+  await writeFile(htmlPath, preview
+    ? calendarHtml.replace('class="tool-badge badge-new"', 'class="tool-badge badge-new" data-preview-new="true"')
+    : calendarHtml);
 
   for (const filename of ["robots.txt", "sitemap.xml", "llms.txt"]) {
     const extensionIndex = filename.lastIndexOf(".");
