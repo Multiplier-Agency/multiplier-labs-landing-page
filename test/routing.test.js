@@ -85,6 +85,9 @@ test("Production output exposes only the allowlisted Labs surface", async (conte
 
   const rootHtml = await readFile(join(outputDirectory, "index.html"), "utf8");
   assert.doesNotMatch(rootHtml, /data-preview-new=/);
+  assert.doesNotMatch(rootHtml, /multiplier-culture-calendar\.team-multipl-2472\.chatgpt\.site/);
+  assert.match(rootHtml, /aria-disabled="true"><span>Culture Calendar Generator<\/span>/);
+  assert.match(rootHtml, /data-analytics-tool="culture_calendar_generator"[^>]*>Join waitlist/);
   assert.match(rootHtml, /rel="canonical" href="https:\/\/labs\.multiplier\.co\/"/);
   assert.match(
     rootHtml,
@@ -128,6 +131,14 @@ test("Preview output uses private discovery files while keeping the root availab
   context.after(() => rm(outputDirectory, { recursive: true, force: true }));
 
   await buildStaticSite({ environment: "preview", outputDirectory });
+  const previewHtml = await readFile(join(outputDirectory, "index.html"), "utf8");
+  assert.equal(
+    (previewHtml.match(/href="https:\/\/multiplier-culture-calendar\.team-multipl-2472\.chatgpt\.site\/"/g) ?? []).length,
+    2,
+  );
+  assert.match(previewHtml, /<span>The Culture Calendar<\/span><span class="nav-tool-status">Preview<\/span>/);
+  assert.match(previewHtml, /class="tool-cta waitlist" target="_blank" rel="noopener">Open preview/);
+  assert.doesNotMatch(previewHtml, /data-analytics-tool="culture_calendar_generator"[^>]*>Join waitlist/);
   assert.match(
     await readFile(join(outputDirectory, "index.html"), "utf8"),
     /class="tool-badge badge-new" data-preview-new="true" data-launch-date="2026-10-12" hidden>Just Launched<\/span>/,
